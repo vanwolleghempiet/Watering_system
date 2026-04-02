@@ -1,0 +1,73 @@
+substitutions:
+  device_name: watering-plant
+  friendly_name: Watering Plant
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+
+esp8266:
+  board: d1_mini
+
+# Lokale externe component voor Adafruit STEMMA Soil Sensor (seesaw)
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [seesaw_soil]
+
+logger:
+  level: DEBUG
+
+api:
+  encryption:
+    key: !secret esphome_api_key
+
+ota:
+  - platform: esphome
+    password: !secret esphome_ota_password
+
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "${friendly_name} Fallback"
+    password: !secret esphome_ap_password
+
+captive_portal:
+
+# ── I2C bus ────────────────────────────────────────────────────────────────
+# D1 Mini: SDA = D2 (GPIO4), SCL = D1 (GPIO5)
+i2c:
+  sda: D2
+  scl: D1
+  scan: true
+
+# ── Sensoren ───────────────────────────────────────────────────────────────
+sensor:
+  # Adafruit STEMMA Soil Sensor (seesaw chip, I2C 0x36)
+  # Temperatuur in °C, vochtigheid als ruwe waarde (~200 droog, ~2000 nat)
+  - platform: seesaw_soil
+    address: 0x36
+    update_interval: 30s
+    temperature:
+      name: "${friendly_name} Temperatuur"
+    moisture:
+      name: "${friendly_name} Vochtigheid"
+      filters:
+        - median:
+            window_size: 5
+            send_every: 5
+            send_first_at: 3
+
+# ── Waterpomp ──────────────────────────────────────────────────────────────
+switch:
+  # Relaismodule op D5 (GPIO14) — NO (Normally Open)
+  # Relais AAN = pomp draait, relais UIT = pomp stopt
+  - platform: gpio
+    pin: D5
+    name: "${friendly_name} Pomp"
+    id: waterpomp
+    icon: mdi:water-pump
+    restore_mode: ALWAYS_OFF  # Pomp altijd UIT bij herstart (veiligheid)
