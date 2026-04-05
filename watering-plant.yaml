@@ -57,9 +57,9 @@ sensor:
       name: "${friendly_name} Vochtigheid"
       filters:
         - median:
-            window_size: 5
-            send_every: 5
-            send_first_at: 3
+            window_size: 7
+            send_every: 7
+            send_first_at: 4
 
 # ── Waterpomp ──────────────────────────────────────────────────────────────
 switch:

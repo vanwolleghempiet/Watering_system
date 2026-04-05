@@ -34,6 +34,7 @@ class SeesawSoilComponent : public PollingComponent, public i2c::I2CDevice {
 
   void update() override {
     read_temperature_();
+    delay(10);  // Laat I2C bus stabiliseren voor volgende meting
     read_moisture_();
   }
 
@@ -79,7 +80,7 @@ class SeesawSoilComponent : public PollingComponent, public i2c::I2CDevice {
       ESP_LOGW(TAG, "I2C schrijffout (vochtigheid)");
       return;
     }
-    delay(5);  // Capacitieve meting heeft iets meer tijd nodig
+    delay(15);  // Seesaw capacitieve meting heeft 10–20ms nodig om te voltooien
 
     uint8_t buf[2];
     if (this->read(buf, 2) != i2c::ERROR_OK) {
