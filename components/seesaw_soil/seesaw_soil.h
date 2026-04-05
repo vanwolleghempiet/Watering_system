@@ -75,21 +75,33 @@ class SeesawSoilComponent : public PollingComponent, public i2c::I2CDevice {
   void read_moisture_() {
     if (this->moisture_ == nullptr) return;
 
-    uint8_t cmd[2] = {SEESAW_TOUCH_BASE, SEESAW_TOUCH_CHANNEL};
-    if (this->write(cmd, 2) != i2c::ERROR_OK) {
-      ESP_LOGW(TAG, "I2C schrijffout (vochtigheid)");
-      return;
+    // Neem 3 metingen en gebruik de mediaan om WiFi TX-ruis te onderdrukken.
+    // Het ESP8266 WiFi-radio veroorzaakt stroompieken die individuele metingen
+    // kunnen verstoren; de mediaan van 3 laat uitschieters niet doorslaan.
+    uint16_t readings[3];
+    for (uint8_t i = 0; i < 3; i++) {
+      uint8_t cmd[2] = {SEESAW_TOUCH_BASE, SEESAW_TOUCH_CHANNEL};
+      if (this->write(cmd, 2) != i2c::ERROR_OK) {
+        ESP_LOGW(TAG, "I2C schrijffout (vochtigheid, meting %d)", i);
+        return;
+      }
+      delay(15);  // Seesaw capacitieve meting heeft 10–20ms nodig
+      uint8_t buf[2];
+      if (this->read(buf, 2) != i2c::ERROR_OK) {
+        ESP_LOGW(TAG, "I2C leesfout (vochtigheid, meting %d)", i);
+        return;
+      }
+      readings[i] = ((uint16_t)buf[0] << 8) | buf[1];
+      if (i < 2) delay(10);  // Kleine pauze tussen metingen
     }
-    delay(15);  // Seesaw capacitieve meting heeft 10–20ms nodig om te voltooien
 
-    uint8_t buf[2];
-    if (this->read(buf, 2) != i2c::ERROR_OK) {
-      ESP_LOGW(TAG, "I2C leesfout (vochtigheid)");
-      return;
-    }
-    // Ruwe capacitieve waarde: ~200 = droog, ~2000 = nat
-    uint16_t raw = ((uint16_t)buf[0] << 8) | buf[1];
-    ESP_LOGD(TAG, "Vochtigheid (ruw): %d", raw);
+    // Mediaan van 3 (sorteer in-place)
+    if (readings[0] > readings[1]) { uint16_t t = readings[0]; readings[0] = readings[1]; readings[1] = t; }
+    if (readings[1] > readings[2]) { uint16_t t = readings[1]; readings[1] = readings[2]; readings[2] = t; }
+    if (readings[0] > readings[1]) { uint16_t t = readings[0]; readings[0] = readings[1]; readings[1] = t; }
+    uint16_t raw = readings[1];
+
+    ESP_LOGD(TAG, "Vochtigheid (mediaan): %d  (metingen: %d, %d, %d)", raw, readings[0], readings[1], readings[2]);
     this->moisture_->publish_state((float)raw);
   }
 };
