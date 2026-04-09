@@ -57,9 +57,12 @@ sensor:
       name: "${friendly_name} Vochtigheid"
       filters:
         - median:
-            window_size: 7
+            window_size: 7      # Filtert enkelvoudige I2C glitches weg
             send_every: 7
             send_first_at: 4
+        - sliding_window_moving_average:
+            window_size: 4      # Egaliseert resterende ruis over ~14 minuten
+            send_every: 1
 
 # ── Waterpomp ──────────────────────────────────────────────────────────────
 switch:
