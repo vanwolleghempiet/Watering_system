@@ -3,3 +3,4 @@
 secrets.yaml
 .esphome/
 agents/.env
+.DS_Store

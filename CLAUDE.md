@@ -2,7 +2,8 @@
 
 ## Setup
 
-- **Home Assistant** draait op Raspberry Pi 4 (2GB) op `192.168.1.231:8123`
+- **Home Assistant** draait op Mac Mini op `192.168.64.3:8123` (primair, toekomst)
+- **Home Assistant** (oude instantie) op Raspberry Pi 4 (2GB) op `192.168.1.231:8123`
 - **Extern bereikbaar** via `ha.vanwolleghem.com:8123`
 - **MCP verbinding** via ha-mcp (lokaal op Mac, uvx stdio)
 - **Project folder** `/Users/Piet/Documents/Claude/Home Assistant`
